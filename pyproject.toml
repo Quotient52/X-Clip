@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xclip"
+version = "0.1.0"
+description = "X-Clip - lightweight instant-replay screen clipper for desktop platforms"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "PySide6>=6.6",
+    "pynput>=1.7.6",
+    "platformdirs>=4.1",
+    "ffmpeg-python>=0.2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+build = ["PyInstaller>=6.10"]
+
+[project.gui-scripts]
+xclip = "xclip.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["xclip*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
