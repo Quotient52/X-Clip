@@ -27,9 +27,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Install Linux GUI runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libegl1 libgl1
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[build,dev]"
       - run: python -m pytest
+        env:
+          QT_QPA_PLATFORM: offscreen
       - name: Check release tag matches package version
         shell: bash
         run: |
@@ -43,13 +52,6 @@ jobs:
           if version != tag:
               raise SystemExit(f"Tag v{tag} does not match package version {version}")
           PY
-      - name: Install Linux GUI runtime dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
-            libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libegl1 libgl1
       - name: Build frozen application
         run: python packaging/build.py
       - name: Build Windows installer
