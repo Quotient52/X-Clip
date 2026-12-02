@@ -1,5 +1,7 @@
 #define AppName "X-Clip"
-#define AppVersion "0.1.0"
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
 
 [Setup]
 AppId={{BA84D4C1-3BCE-46C9-BB2C-20E05C1BF825}
