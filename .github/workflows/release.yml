@@ -3,6 +3,15 @@ name: Build and publish release installers
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish
+        required: true
+        type: string
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -23,6 +32,8 @@ jobs:
             artifact: dist/*.deb
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -48,7 +59,10 @@ jobs:
           from pathlib import Path
 
           version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          release_tag = os.environ["RELEASE_TAG"]
+          if not release_tag.startswith("v"):
+              raise SystemExit(f"Invalid release tag: {release_tag}")
+          tag = release_tag.removeprefix("v")
           if version != tag:
               raise SystemExit(f"Tag v{tag} does not match package version {version}")
           PY
@@ -59,7 +73,7 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup --yes --no-progress
-          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $version = $env:RELEASE_TAG.Substring(1)
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" packaging\X-Clip.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build macOS disk image
@@ -75,7 +89,7 @@ jobs:
             *) echo "Unsupported macOS architecture: $(uname -m)" >&2; exit 1 ;;
           esac
           hdiutil create -volname X-Clip -srcfolder packaging/staging -ov -format UDZO \
-            "dist/X-Clip-${GITHUB_REF_NAME}-macos-${arch}.dmg"
+            "dist/X-Clip-${RELEASE_TAG}-macos-${arch}.dmg"
       - name: Build Debian/Ubuntu package
         if: runner.os == 'Linux'
         run: python packaging/build_linux_deb.py
@@ -91,6 +105,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           pattern: X-Clip-*
@@ -104,8 +120,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --generate-notes
+            gh release create "$RELEASE_TAG" release-assets/* --verify-tag --generate-notes
           fi
