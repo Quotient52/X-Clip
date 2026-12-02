@@ -51,6 +51,13 @@ def get_log_dir() -> Path:
     return path
 
 
+def get_logo_path() -> Path:
+    """Return the bundled logo path, or the repository-root logo in development."""
+    bundle_dir = getattr(sys, "_MEIPASS", None)
+    root = Path(bundle_dir) if bundle_dir else Path(__file__).resolve().parents[2]
+    return root / "X-Clip.ico"
+
+
 def find_ffmpeg_executable(name: str = "ffmpeg") -> str:
     """Locate ffmpeg or ffprobe on PATH or next to a frozen executable."""
     exe_name = f"{name}.exe" if os.name == "nt" else name

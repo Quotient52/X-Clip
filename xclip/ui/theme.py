@@ -28,6 +28,10 @@ QWidget {
     background: transparent;
 }
 
+#BrandIcon {
+    background: transparent;
+}
+
 #ViewTitle {
     font-size: 20px;
     font-weight: 600;

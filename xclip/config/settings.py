@@ -12,6 +12,7 @@ from xclip.utils.paths import get_default_clips_dir, get_settings_path
 
 VALID_QUALITIES = {"low", "medium", "high", "ultra"}
 VALID_FPS = {30, 60, 120}
+VALID_RESOLUTIONS = {"native", "2560x1440", "1920x1080", "1280x720"}
 
 
 @dataclass
@@ -38,6 +39,8 @@ class AppSettings:
             self.fps = 60
         else:
             self.fps = int(self.fps)
+        if self.resolution not in VALID_RESOLUTIONS:
+            self.resolution = "native"
         if self.quality not in VALID_QUALITIES:
             self.quality = "high"
 

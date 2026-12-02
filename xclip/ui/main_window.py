@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, Signal
+from PySide6.QtGui import QCloseEvent, QIcon, QPixmap, QShowEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from xclip.ui.clips_view import ClipsView
 from xclip.ui.settings_view import SettingsView
+from xclip.utils.paths import get_logo_path
 
 if TYPE_CHECKING:
     from xclip.config.settings import AppSettings
@@ -39,8 +41,16 @@ class MainWindow(QMainWindow):
         self._settings = settings
         self._allow_quit = False
         self._buffer_active = True
+        self._has_animated_first_show = False
+        self._window_animation: QPropertyAnimation | None = None
+        self._page_animation: QPropertyAnimation | None = None
+        self._animated_page: QWidget | None = None
+        self._page_effect: QGraphicsOpacityEffect | None = None
 
         self.setWindowTitle("X-Clip")
+        logo_path = get_logo_path()
+        if logo_path.is_file():
+            self.setWindowIcon(QIcon(str(logo_path)))
         self.setMinimumSize(960, 620)
         self.resize(1100, 700)
 
@@ -76,13 +86,38 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(16, 20, 16, 16)
         layout.setSpacing(10)
 
+        brand_row = QHBoxLayout()
+        brand_row.setSpacing(10)
+
+        logo = QLabel(sidebar)
+        logo.setObjectName("BrandIcon")
+        logo.setFixedSize(40, 40)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_path = get_logo_path()
+        if logo_path.is_file():
+            pixmap = QPixmap(str(logo_path))
+            if not pixmap.isNull():
+                logo.setPixmap(
+                    pixmap.scaled(
+                        40,
+                        40,
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+        brand_row.addWidget(logo)
+
+        brand_text = QVBoxLayout()
+        brand_text.setSpacing(1)
         brand = QLabel("X-Clip", sidebar)
         brand.setObjectName("BrandTitle")
-        layout.addWidget(brand)
-
         subtitle = QLabel("Instant Replay", sidebar)
         subtitle.setObjectName("BrandSubtitle")
-        layout.addWidget(subtitle)
+        brand_text.addWidget(brand)
+        brand_text.addWidget(subtitle)
+        brand_row.addLayout(brand_text)
+        brand_row.addStretch(1)
+        layout.addLayout(brand_row)
 
         layout.addSpacing(8)
 
@@ -137,7 +172,7 @@ class MainWindow(QMainWindow):
         return sidebar
 
     def _connect_signals(self) -> None:
-        self._nav_group.idClicked.connect(self._stack.setCurrentIndex)
+        self._nav_group.idClicked.connect(self._show_page)
         self._save_btn.clicked.connect(self.save_clip_requested.emit)
         self._toggle_btn.clicked.connect(self._on_toggle_clicked)
         self._settings_view.settings_saved.connect(self._on_settings_saved)
@@ -145,6 +180,55 @@ class MainWindow(QMainWindow):
         self._settings_view.check_updates_requested.connect(
             self.check_updates_requested.emit
         )
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if self._has_animated_first_show:
+            return
+        self._has_animated_first_show = True
+        self.setWindowOpacity(0.0)
+        self._window_animation = QPropertyAnimation(self, b"windowOpacity", self)
+        self._window_animation.setDuration(240)
+        self._window_animation.setStartValue(0.0)
+        self._window_animation.setEndValue(1.0)
+        self._window_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._window_animation.start()
+
+    def _show_page(self, index: int) -> None:
+        if self._stack.currentIndex() == index:
+            return
+        self._clear_page_animation()
+        self._stack.setCurrentIndex(index)
+
+        page = self._stack.currentWidget()
+        effect = QGraphicsOpacityEffect(page)
+        page.setGraphicsEffect(effect)
+        effect.setOpacity(0.72)
+
+        animation = QPropertyAnimation(effect, b"opacity", self)
+        animation.setDuration(190)
+        animation.setStartValue(0.72)
+        animation.setEndValue(1.0)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        animation.finished.connect(self._clear_page_animation)
+        self._animated_page = page
+        self._page_effect = effect
+        self._page_animation = animation
+        animation.start()
+
+    def _clear_page_animation(self) -> None:
+        if self._page_animation is not None:
+            animation = self._page_animation
+            self._page_animation = None
+            animation.stop()
+            animation.deleteLater()
+        if (
+            self._animated_page is not None
+            and self._animated_page.graphicsEffect() is self._page_effect
+        ):
+            self._animated_page.setGraphicsEffect(None)
+        self._animated_page = None
+        self._page_effect = None
 
     def _on_toggle_clicked(self) -> None:
         self.buffer_toggled.emit(not self._buffer_active)
@@ -185,7 +269,7 @@ class MainWindow(QMainWindow):
     def show_clips_tab(self) -> None:
         """Focus the Clips view and bring the dashboard to the foreground."""
         self._clips_btn.setChecked(True)
-        self._stack.setCurrentIndex(0)
+        self._show_page(0)
         self.showNormal()
         self.activateWindow()
         self.raise_()
@@ -193,7 +277,7 @@ class MainWindow(QMainWindow):
     def show_settings_tab(self) -> None:
         """Focus the Settings view and bring the dashboard to the foreground."""
         self._settings_btn.setChecked(True)
-        self._stack.setCurrentIndex(1)
+        self._show_page(1)
         self.showNormal()
         self.activateWindow()
         self.raise_()

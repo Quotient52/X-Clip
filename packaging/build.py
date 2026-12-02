@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import sys
+import os
 import shutil
+import sys
 from importlib import metadata
 from pathlib import Path
 
@@ -12,27 +13,35 @@ sys.path.insert(0, str(ROOT))
 
 import PyInstaller.__main__
 
-PyInstaller.__main__.run(
-    [
-        str(ROOT / "xclip" / "__main__.py"),
-        "--noconfirm",
-        "--clean",
-        "--windowed",
-        "--onedir",
-        "--name",
-        "X-Clip",
-        "--distpath",
-        str(ROOT / "dist"),
-        "--workpath",
-        str(ROOT / "build" / "pyinstaller"),
-        "--specpath",
-        str(ROOT / "build" / "spec"),
-        "--paths",
-        str(ROOT),
-        "--collect-submodules",
-        "pynput",
-    ]
-)
+logo_path = ROOT / "X-Clip.ico"
+if not logo_path.is_file():
+    raise FileNotFoundError(f"Application logo not found: {logo_path}")
+
+pyinstaller_args = [
+    str(ROOT / "xclip" / "__main__.py"),
+    "--noconfirm",
+    "--clean",
+    "--windowed",
+    "--onedir",
+    "--name",
+    "X-Clip",
+    "--distpath",
+    str(ROOT / "dist"),
+    "--workpath",
+    str(ROOT / "build" / "pyinstaller"),
+    "--specpath",
+    str(ROOT / "build" / "spec"),
+    "--paths",
+    str(ROOT),
+    "--collect-submodules",
+    "pynput",
+    "--add-data",
+    f"{logo_path}{os.pathsep}.",
+]
+if sys.platform == "win32":
+    pyinstaller_args.extend(["--icon", str(logo_path)])
+
+PyInstaller.__main__.run(pyinstaller_args)
 
 bundle_dir = (
     ROOT / "dist" / "X-Clip.app" / "Contents" / "Resources"

@@ -46,6 +46,26 @@ def test_replay_buffer_snapshot_and_command(tmp_path: Path) -> None:
     assert "-segment_time" in cmd
 
 
+def test_snapshot_skips_segment_pruned_during_scan(
+    tmp_path: Path, monkeypatch
+) -> None:
+    disappearing = tmp_path / "seg_000001.ts"
+    available = tmp_path / "seg_000002.ts"
+    disappearing.write_bytes(b"old")
+    available.write_bytes(b"new")
+    buf = ReplayBuffer(AppSettings(), buffer_dir=tmp_path)
+    original_stat = Path.stat
+
+    def stat_with_pruned_segment(path: Path, *args, **kwargs):
+        if path == disappearing:
+            raise FileNotFoundError(path)
+        return original_stat(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", stat_with_pruned_segment)
+
+    assert buf.snapshot_segments() == [available]
+
+
 def test_build_concat_file_content(tmp_path: Path) -> None:
     seg = tmp_path / "seg_000001.ts"
     seg.write_bytes(b"x")

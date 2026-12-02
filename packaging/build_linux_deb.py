@@ -41,7 +41,7 @@ def main() -> None:
                     "Section: video",
                     "Priority: optional",
                     "Architecture: amd64",
-                    "Maintainer: X-Clip contributors",
+                    "Maintainer: Quotient",
                     "Depends: ffmpeg, libc6, libasound2, libegl1, libgl1, libpulse0, libx11-6, libx11-xcb1, libxext6, libxi6, libxkbcommon0, libxkbcommon-x11-0, libxrender1, libxtst6, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render0, libxcb-render-util0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb-xinerama0, libxcb-xkb1",
                     "Description: Instant replay screen clipper",
                     " Rolling video buffer and hotkey-based clip saving for X11.",

@@ -49,3 +49,7 @@ def test_load_settings_recovers_from_corrupt_json(tmp_path: Path) -> None:
 def test_legacy_settings_require_first_run_setup() -> None:
     loaded = AppSettings.from_dict({"hotkey": "ctrl+f9"})
     assert loaded.setup_completed is False
+
+
+def test_invalid_resolution_falls_back_to_native() -> None:
+    assert AppSettings(resolution="invalid").resolution == "native"

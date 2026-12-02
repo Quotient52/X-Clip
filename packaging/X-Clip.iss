@@ -7,7 +7,7 @@
 AppId={{BA84D4C1-3BCE-46C9-BB2C-20E05C1BF825}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=X-Clip contributors
+AppPublisher=Quotient
 DefaultDirName={autopf}\X-Clip
 DefaultGroupName=X-Clip
 UninstallDisplayIcon={app}\X-Clip.exe

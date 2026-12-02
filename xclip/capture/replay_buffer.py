@@ -167,8 +167,14 @@ class ReplayBuffer:
         """Return ordered non-empty segments currently ready for clipping."""
         with self._lock:
             segments = sorted(self._buffer_dir.glob("seg_*.ts"))
-        # Exclude trailing zero-byte file if FFmpeg just opened a new segment.
-        ready = [seg for seg in segments if seg.exists() and seg.stat().st_size > 0]
+        ready: list[Path] = []
+        for segment in segments:
+            try:
+                if segment.stat().st_size > 0:
+                    ready.append(segment)
+            except FileNotFoundError:
+                # The monitor may prune an old segment during this snapshot.
+                continue
         needed = max(1, math.ceil(self._settings.duration_seconds / SEGMENT_SECONDS) + 1)
         return ready[-needed:]
 
